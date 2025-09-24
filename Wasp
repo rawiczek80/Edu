@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spelling Wasp</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive;
+      background: #e0f7fa;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    h1 {
+      color: #ff4081;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .settings-icon {
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      background: #4dd0e1;
+      border-radius: 50%;
+      color: white;
+    }
+
+    input.word-input {
+      font-size: 2rem;
+      padding: 1rem;
+      width: 300px;
+      text-transform: uppercase;
+      text-align: center;
+      border: 2px solid #4dd0e1;
+      border-radius: 8px;
+      outline: none;
+      autocomplete: off;
+    }
+
+    input.word-input::placeholder {
+      color: transparent;
+    }
+
+    .feedback {
+      margin: 1rem 0;
+      font-size: 1.5rem;
+      min-height: 3rem;
+    }
+
+    .correct-answer {
+      color: green;
+      font-weight: bold;
+    }
+
+    .wrong-answer {
+      color: red;
+      font-weight: bold;
+    }
+
+    button {
+      font-size: 1.2rem;
+      padding: 0.5rem 1.5rem;
+      margin: 0.5rem;
+      cursor: pointer;
+      background-color: #4dd0e1;
+      border: none;
+      border-radius: 8px;
+      color: white;
+    }
+
+    button:hover {
+      background-color: #26c6da;
+    }
+
+    #definition {
+      margin-top: 1rem;
+      font-size: 1.2rem;
+      background: #ffffffaa;
+      padding: 1rem;
+      border-radius: 8px;
+      width: 70%;
+      margin-left: auto;
+      margin-right: auto;
+      display: none;
+    }
+
+    .progress {
+      margin-top: 2rem;
+      font-size: 1.2rem;
+    }
+
+    .file-drop-area {
+      border: 2px dashed #4dd0e1;
+      border-radius: 8px;
+      padding: 2rem;
+      margin: 1rem auto;
+      width: 60%;
+      background: #f0f9ff;
+      cursor: pointer;
+    }
+
+    .file-drop-area.dragover {
+      background: #e0f7fa;
+      border-color: #26c6da;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background-color: #fefefe;
+      margin: 5% auto;
+      padding: 2rem;
+      border-radius: 8px;
+      width: 80%;
+      max-width: 600px;
+      max-height: 80%;
+      overflow-y: auto;
+    }
+
+    .close {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .close:hover {
+      color: black;
+    }
+
+    .word-list {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      padding: 1rem;
+      text-align: left;
+    }
+
+    .word-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem;
+      border-bottom: 1px solid #eee;
+    }
+
+    .word-stats {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .correct-stat { color: green; }
+    .wrong-stat { color: red; }
+
+    textarea {
+      width: 100%;
+      height: 200px;
+      font-family: monospace;
+    }
+
+    .checkbox-container {
+      margin: 1rem 0;
+      text-align: left;
+    }
+
+    input[type="file"] {
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>
+    🐝 Spelling Wasp!
+    <span class="settings-icon" onclick="openSettings()">⚙️</span>
+  </h1>
+
+  <div class="file-drop-area" id="fileDropArea">
+    📁 Drag and drop a word list file here, or 
+    <input type="file" id="fileInput" accept=".txt,.csv,.json" style="display: none;">
+    <button onclick="document.getElementById('fileInput').click()">Load File</button>
+  </div>
+
+  <div>
+    <button onclick="playWord()">🔊 Play Word</button>
+    <button id="spellButton" onclick="spellWord()" style="display: none;">📖 Spell Word</button>
+    <button onclick="showDefinition()">📚 Show Definition</button>
+    <button onclick="nextWord()">➡️ Next Word</button>
+  </div>
+
+  <br>
+  <input class="word-input" id="userInput" placeholder="" autocomplete="off" />
+
+  <div class="feedback" id="feedback"></div>
+
+  <div id="definition"></div>
+
+  <div class="progress" id="progressDisplay"></div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeSettings()">&times;</span>
+      <h2>Settings</h2>
+      
+      <div class="checkbox-container">
+        <label>
+          <input type="checkbox" id="randomOrderToggle" checked>
+          Random word order
+        </label>
+      </div>
+
+      <h3>Voice Settings</h3>
+      <div class="checkbox-container">
+        <label for="voiceSelect">Select Voice:</label>
+        <select id="voiceSelect" style="width: 100%; padding: 0.5rem; margin: 0.5rem 0;">
+          <option value="">Default Voice</option>
+          <option value="david">David</option>
+          <option value="mark">Mark</option>
+          <option value="zira">Zira</option>
+        </select>
+        
+        <label for="speechRate">Speech Rate:</label>
+        <input type="range" id="speechRate" min="0.5" max="2" step="0.1" value="0.8" style="width: 100%;">
+        <span id="rateDisplay">0.8</span>
+        
+        <button onclick="testVoice()" style="margin-top: 0.5rem;">🔊 Test Voice</button>
+      </div>
+
+      <h3>Edit Word List</h3>
+      <textarea id="wordListEditor" placeholder="Enter words in simple format:
+president
+definition: The leader of a country
+usage: The president gave a speech on TV.
+
+extinguisher
+definition: A device used to put out fires
+usage: He used a fire extinguisher to stop the flames.
+
+apple
+definition: A round fruit
+
+banana
+
+Or JSON format is also supported."></textarea>
+      <button onclick="saveWordList()">Save Word List</button>
+
+      <h3>Word Statistics</h3>
+      <div class="word-list" id="wordStatsList"></div>
+    </div>
+  </div>
+
+  <script>
+    const defaultWordData = [
+      { word: "president", definition: "The leader of a country", usage: "The [...word...] gave a speech on TV." },
+      { word: "extinguisher", definition: "A device used to put out fires", usage: "He used a fire [...word...] to stop the flames." },
+      { word: "appointment", definition: "A scheduled meeting", usage: "She had an [...word...] with the dentist." },
+      { word: "apartment", definition: "A set of rooms for living in", usage: "They moved into a new [...word...] downtown." },
+      { word: "umbrella", definition: "A device that protects from rain", usage: "She used an [...word...] when it started raining." },
+      { word: "elephant", definition: "A large gray mammal with a trunk", usage: "We saw a huge [...word...] at the zoo." },
+      { word: "chocolate", definition: "A sweet brown food made from cocoa", usage: "He loves to eat [...word...] cake." },
+      { word: "giraffe", definition: "A tall African animal with a long neck", usage: "The [...word...] has a very long neck." },
+      { word: "kangaroo", definition: "A jumping animal from Australia", usage: "A [...word...] can jump really far." },
+      { word: "bicycle", definition: "A two-wheeled vehicle you pedal", usage: "She rides her [...word...] to school every day." },
+      { word: "homework", definition: "School work done at home", usage: "He forgot to bring his [...word...] to class." },
+      { word: "backpack", definition: "A bag carried on the back", usage: "My [...word...] is full of books." },
+      { word: "computer", definition: "An electronic device for processing data", usage: "I use a [...word...] to do my schoolwork." },
+      { word: "dinosaur", definition: "An extinct prehistoric reptile", usage: "The museum has a [...word...] skeleton." },
+      { word: "pencil", definition: "A writing instrument with graphite", usage: "He sharpened his [...word...] before writing." },
+      { word: "telescope", definition: "An instrument for viewing distant objects", usage: "She looked at the stars using a [...word...]." },
+      { word: "volcano", definition: "A mountain that can erupt with lava", usage: "The [...word...] erupted with lava." },
+      { word: "magnet", definition: "An object that attracts metal", usage: "A [...word...] sticks to the fridge." },
+      { word: "parachute", definition: "A fabric canopy for safe falling", usage: "The skydiver opened his [...word...] in the air." },
+      { word: "pirate", definition: "A person who robs ships at sea", usage: "A [...word...] sails the seas looking for treasure." },
+      { word: "spaceship", definition: "A vehicle for traveling in space", usage: "The [...word...] flew to the moon." },
+      { word: "treasure", definition: "Valuable items like gold and jewels", usage: "They found the buried [...word...] under the sand." },
+      { word: "whistle", definition: "A device that makes a sharp sound", usage: "The referee blew the [...word...] to stop the game." },
+      { word: "zebra", definition: "A striped animal related to horses", usage: "A [...word...] has black and white stripes." },
+      { word: "rocket", definition: "A vehicle powered by rocket engines", usage: "The [...word...] launched into space." }
+    ];
+
+    let wordData = [...defaultWordData];
+    let currentIndex = 0;
+    let wordOrder = [];
+    let correctCount = 0;
+    let wrongCount = 0;
+    let wordStats = {};
+    let selectedVoice = null;
+    let speechRate = 0.8;
+
+    const userInput = document.getElementById("userInput");
+    const feedback = document.getElementById("feedback");
+    const definition = document.getElementById("definition");
+    const progressDisplay = document.getElementById("progressDisplay");
+    const fileDropArea = document.getElementById("fileDropArea");
+    const fileInput = document.getElementById("fileInput");
+
+    function initializeStats() {
+      wordData.forEach(item => {
+        if (!wordStats[item.word]) {
+          wordStats[item.word] = { correct: 0, wrong: 0 };
+        }
+      });
+    }
+
+    function initializeWordOrder() {
+      wordOrder = wordData.map((_, index) => index);
+      if (document.getElementById('randomOrderToggle').checked) {
+        shuffleArray(wordOrder);
+      }
+      currentIndex = 0;
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function loadWord() {
+      if (wordOrder.length === 0) return;
+      
+      const actualIndex = wordOrder[currentIndex % wordOrder.length];
+      const entry = wordData[actualIndex];
+      
+      userInput.value = "";
+      feedback.innerHTML = "";
+      definition.style.display = "none";
+      document.getElementById('spellButton').style.display = 'none';
+      updateProgress();
+    }
+
+    function getCurrentWord() {
+      const actualIndex = wordOrder[currentIndex % wordOrder.length];
+      return wordData[actualIndex];
+    }
+
+    function createUtterance(text, rate = null) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+      }
+      utterance.rate = rate !== null ? rate : speechRate;
+      return utterance;
+    }
+
+    function playWord() {
+      const entry = getCurrentWord();
+      const utterance = createUtterance(entry.word);
+      speechSynthesis.speak(utterance);
+    }
+
+    function spellWord() {
+      const entry = getCurrentWord();
+      const word = entry.word;
+      
+      const letters = word.split('').join(', ').toUpperCase();
+      
+      const firstUtterance = createUtterance(word, speechRate * 0.8);
+      speechSynthesis.speak(firstUtterance);
+      
+      firstUtterance.onend = function() {
+        setTimeout(() => {
+          const letterUtterance = createUtterance(letters, speechRate * 0.6);
+          speechSynthesis.speak(letterUtterance);
+          
+          letterUtterance.onend = function() {
+            setTimeout(() => {
+              const finalUtterance = createUtterance(word, speechRate * 0.8);
+              speechSynthesis.speak(finalUtterance);
+            }, 200);
+          };
+        }, 100);
+      };
+    }
+
+    function showDefinition() {
+      const entry = getCurrentWord();
+      definition.innerHTML = `
+        <strong>Definition:</strong> ${entry.definition}<br>
+        <strong>Usage:</strong> ${entry.usage}
+      `;
+      definition.style.display = "block";
+    }
+
+    function checkSpelling() {
+      const typed = userInput.value.toLowerCase().trim();
+      const entry = getCurrentWord();
+      const target = entry.word.toLowerCase();
+
+      if (typed === "") return;
+
+      if (typed === target) {
+        feedback.innerHTML = `<span class="correct-answer">✅ Correct!</span>`;
+        correctCount++;
+        wordStats[entry.word].correct++;
+      } else {
+        feedback.innerHTML = `
+          <span class="wrong-answer">❌ Wrong!</span><br>
+          <span class="correct-answer">Correct spelling: ${entry.word.toUpperCase()}</span>
+        `;
+        wrongCount++;
+        wordStats[entry.word].wrong++;
+      }
+      
+      document.getElementById('spellButton').style.display = 'inline-block';
+      updateProgress();
+    }
+
+    function nextWord() {
+      currentIndex++;
+      if (currentIndex >= wordOrder.length) {
+        if (document.getElementById('randomOrderToggle').checked) {
+          shuffleArray(wordOrder);
+        }
+        currentIndex = 0;
+      }
+      loadWord();
+    }
+
+    function updateProgress() {
+      progressDisplay.innerHTML = `✅ ${correctCount} Correct | ❌ ${wrongCount} Wrong | 🔤 ${correctCount + wrongCount} Total`;
+    }
+
+    function convertToSimpleFormat(wordData) {
+      let result = '';
+      wordData.forEach(item => {
+        result += item.word + '\n';
+        if (item.definition && item.definition !== "No definition provided") {
+          result += 'definition: ' + item.definition + '\n';
+        }
+        if (item.usage && item.usage !== "Example with [...word...].") {
+          const originalUsage = item.usage.replace(/\[\.\.\.word\.\.\.\]/g, item.word);
+          result += 'usage: ' + originalUsage + '\n';
+        }
+        result += '\n';
+      });
+      return result.trim();
+    }
+
+    function openSettings() {
+      updateWordStatsList();
+      document.getElementById('wordListEditor').value = convertToSimpleFormat(wordData);
+      document.getElementById('settingsModal').style.display = 'block';
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').style.display = 'none';
+    }
+
+    function setupVoiceControls() {
+      document.getElementById('voiceSelect').addEventListener('change', function(e) {
+        const voices = speechSynthesis.getVoices();
+        const selectedName = e.target.value;
+        
+        if (selectedName) {
+          selectedVoice = voices.find(voice => 
+            voice.name.toLowerCase().includes(selectedName.toLowerCase())
+          ) || null;
+        } else {
+          selectedVoice = null;
+        }
+      });
+      
+      document.getElementById('speechRate').addEventListener('input', function(e) {
+        speechRate = parseFloat(e.target.value);
+        document.getElementById('rateDisplay').textContent = speechRate;
+      });
+    }
+
+    function testVoice() {
+      const utterance = createUtterance("Hello! This is a test of the selected voice.");
+      speechSynthesis.speak(utterance);
+    }
+
+    function parseSimpleFormat(content) {
+      const words = [];
+      const lines = content.split('\n').map(line => line.trim()).filter(line => line);
+      
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        
+        if (!line || line.toLowerCase().startsWith('definition:') || line.toLowerCase().startsWith('usage:')) {
+          i++;
+          continue;
+        }
+        
+        const word = line.toLowerCase();
+        let definition = "No definition provided";
+        let usage = `Example with [...word...].`;
+        
+        i++;
+        while (i < lines.length && (lines[i].toLowerCase().startsWith('definition:') || lines[i].toLowerCase().startsWith('usage:'))) {
+          if (lines[i].toLowerCase().startsWith('definition:')) {
+            definition = lines[i].substring(11).trim();
+          } else if (lines[i].toLowerCase().startsWith('usage:')) {
+            let originalUsage = lines[i].substring(6).trim();
+            const regex = new RegExp(`\\b${word}\\b`, 'gi');
+            usage = originalUsage.replace(regex, '[...word...]');
+          }
+          i++;
+        }
+        
+        words.push({ word, definition, usage });
+      }
+      
+      return words;
+    }
+
+    function saveWordList() {
+      try {
+        const content = document.getElementById('wordListEditor').value.trim();
+        let newWordData;
+        
+        if (content.startsWith('[') || content.startsWith('{')) {
+          newWordData = JSON.parse(content);
+        } else {
+          newWordData = parseSimpleFormat(content);
+        }
+        
+        if (Array.isArray(newWordData) && newWordData.length > 0) {
+          wordData = newWordData;
+          initializeStats();
+          initializeWordOrder();
+          loadWord();
+          alert('Word list saved successfully!');
+        } else {
+          alert('Please enter valid word data.');
+        }
+      } catch (error) {
+        alert('Error parsing word list: ' + error.message);
+      }
+    }
+
+    function updateWordStatsList() {
+      const statsList = document.getElementById('wordStatsList');
+      statsList.innerHTML = '';
+      
+      Object.keys(wordStats).forEach(word => {
+        const stats = wordStats[word];
+        const item = document.createElement('div');
+        item.className = 'word-item';
+        item.innerHTML = `
+          <span><strong>${word}</strong></span>
+          <span class="word-stats">
+            <span class="correct-stat">✅ ${stats.correct}</span>
+            <span class="wrong-stat">❌ ${stats.wrong}</span>
+          </span>
+        `;
+        statsList.appendChild(item);
+      });
+    }
+
+    fileInput.addEventListener('change', handleFileSelect);
+    fileDropArea.addEventListener('dragover', handleDragOver);
+    fileDropArea.addEventListener('drop', handleFileDrop);
+    fileDropArea.addEventListener('dragenter', () => fileDropArea.classList.add('dragover'));
+    fileDropArea.addEventListener('dragleave', () => fileDropArea.classList.remove('dragover'));
+
+    function handleDragOver(e) {
+      e.preventDefault();
+    }
+
+    function handleFileDrop(e) {
+      e.preventDefault();
+      fileDropArea.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        loadFile(files[0]);
+      }
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files.length > 0) {
+        loadFile(e.target.files[0]);
+      }
+    }
+
+    function loadFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const content = e.target.result;
+          let newWordData;
+          
+          if (file.name.endsWith('.json')) {
+            newWordData = JSON.parse(content);
+          } else {
+            if (content.includes('definition:') || content.includes('usage:')) {
+              newWordData = parseSimpleFormat(content);
+            } else {
+              const words = content.split(/[\n,]/).map(w => w.trim()).filter(w => w);
+              newWordData = words.map(word => ({
+                word: word,
+                definition: "No definition provided",
+                usage: `Example with [...word...].`
+              }));
+            }
+          }
+          
+          if (Array.isArray(newWordData) && newWordData.length > 0) {
+            wordData = newWordData;
+            initializeStats();
+            initializeWordOrder();
+            loadWord();
+            alert(`Loaded ${newWordData.length} words successfully!`);
+          } else {
+            alert('Invalid file format. Please use the supported formats.');
+          }
+        } catch (error) {
+          alert('Error reading file: ' + error.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    userInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        checkSpelling();
+      }
+    });
+
+    setupVoiceControls();
+    initializeStats();
+    initializeWordOrder();
+    loadWord();
+  </script>
+</body>
+</html>
